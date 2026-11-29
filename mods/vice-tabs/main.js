@@ -1,6 +1,6 @@
 import { View, div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, agents, run, openOverlay, theme, window as appWindow, shared, layout, settings } from "herdr";
+import { spaces, panes, agents, run, openOverlay, theme, window as appWindow, shared, layout, settings, focused, exec, notify } from "herdr";
 
 const DISPLAY = "Anton";
 const INK = "#1a0f2e";
@@ -21,6 +21,8 @@ const money = (n) => `${n < 0 ? "-" : ""}$${String(Math.abs(Math.round(n))).repl
 const signed = (n) => `${n < 0 ? "-" : "+"}$${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 const STAR = (on) => `mods/vice-tabs/star-${on ? "on" : "off"}.svg`;
 const STARS = 6;
+// Short (8.3) path: Herdr hands argv to PowerShell, which breaks on the space in "Program Files".
+const GIT_BASH = "C:/PROGRA~1/Git/bin/bash.exe";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -208,6 +210,28 @@ export default class Tabs extends View {
       .child(this.wallet(t, cx, stop))
       .child(stars)
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      // Git Bash beside the focused pane (the default shell is PowerShell).
+      .when(w?.platform === "windows", el => el.child(h_flex().id("git-bash").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
+        .text_size(12).bg(t.chrome).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
+        .tooltip("New pane: Git Bash").on_mouse_down("left", stop)
+        .on_click(() => run("pane.split", { direction: "right", argv: [GIT_BASH, "--login", "-i"] }))
+        .child(svg("mods/vice-tabs/git-bash.svg").size(13)).child("Bash")))
+      // The focused pane's folder in VS Code (`code` on PATH; code.cmd needs cmd on Windows).
+      .child(h_flex().id("vscode").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
+        .text_size(12).bg(t.chrome).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
+        .tooltip("Open this folder in VS Code").on_mouse_down("left", stop)
+        .on_click((_e, cx) => {
+          const f = focused(), dir = f?.cwd ?? space?.folder;
+          if (!dir) return notify({ title: "VS Code", body: "No folder to open", level: "warning" });
+          const on = space?.machine ?? null;
+          cx.spawn(async () => {
+            try {
+              const r = w?.platform === "windows" ? await exec("cmd", ["/c", "code", dir], { on }) : await exec("code", [dir], { on });
+              if (r.code) notify({ title: "VS Code", body: (r.stderr || r.stdout || `exit ${r.code}`).trim(), level: "error" });
+            } catch (err) { notify({ title: "VS Code", body: String(err), level: "error" }); }
+          });
+        })
+        .child(svg("mods/vice-tabs/vscode.svg").size(13)).child("Code"))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/vice-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))

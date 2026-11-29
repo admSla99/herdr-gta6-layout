@@ -59,8 +59,9 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
     filled with the sunset, its name in Anton 15px ink; others are plain muted
     text. On the right: the balance in Bungee 17px, white with a 1.5px dark
     shadow (red if negative), six wanted stars (19px, white with a dark outline;
-    unlit ones 22% white), `+`, Files, Changes and, on Windows and Linux, the
-    window buttons.
+    unlit ones 22% white), `+`, Bash (Windows only: splits the focused pane
+    right with Git Bash), Code (opens the focused pane's folder in VS Code),
+    Files, Changes and, on Windows and Linux, the window buttons.
   - **Body**, padding 10, gap 10. Panes: radius 4, 1px `border`, 2px `accent` on
     focus, veil 0.25, `lone: true`. Each has a 30px header (`vice-pane`): program
     icon, name in Anton 14px, folder, then "Wanted" with a police light, a cash
@@ -184,6 +185,10 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 
 ## Watch out
 
+- The Bash button's argv is `C:/PROGRA~1/Git/bin/bash.exe --login -i`: Herdr
+  runs argv through PowerShell, which breaks on the space in `C:\Program Files`.
+  The Code button needs `code` on PATH; on Windows it runs `cmd /c code <dir>`
+  (`code` is a `.cmd`). Failures show a toast.
 - Installing takes more than `layouts/` and `mods/`: copy `themes/*.json` too,
   merge `settings.snippet.json` for the sounds, and put background images in
   `backgrounds/vice/` (`beach.jpg`, `neon.jpg`, `vi.jpg`). Without a background
