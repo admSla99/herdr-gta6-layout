@@ -8,6 +8,9 @@
 //   Bail       an agent left wanted: -$200 for every full 5 minutes.
 //   Busted     a terminal on a job disappears for good (30 s): -$300.
 // Bail and Busted reset the streak; every payout adds to it (x1.25 per job, x2 at most).
+//   Purchase   something from the shop (see shop.js): never more than the balance.
+//   Reward     a real-life reward the person redeems: also never more than the balance.
+// Spending leaves "today", the per-agent takings and the streak alone: those count earnings.
 
 import * as fs from "fs/promises";
 import { shared, setShared, appHome } from "herdr";
@@ -43,6 +46,16 @@ export function modelRate(name) {
 export const money = (n) => `${n < 0 ? "-" : ""}$${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 export const signed = (n) => `${n < 0 ? "-" : "+"}$${String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+// What the ledger counts as earned (shop purchases and rewards are spending).
+export const EARNED = new Set(["payout", "getaway", "bail", "busted"]);
+
+// A new day starts the day's counters over: takings, per agent, minutes worked.
+function rollDay(c, now) {
+  const day = dayOf(now);
+  if (c.day !== day) { c.day = day; c.today = 0; c.todayBy = {}; c.todayMin = 0; }
+  c.todayBy = { ...(c.todayBy ?? {}) };
+  c.todayMin ??= 0;
+}
 
 export const cash = () => {
   const c = shared(CASH_KEY);
@@ -133,15 +146,13 @@ export class Economy {
   // Applies transactions to the balance (one shared write) and appends them to the ledger.
   book(tx, now) {
     const c = { ...cash() };
-    const day = dayOf(now);
-    if (c.day !== day) { c.day = day; c.today = 0; c.todayBy = {}; }
-    c.todayBy = { ...(c.todayBy ?? {}) };
+    rollDay(c, now);
     const lines = [];
     for (const t of tx) {
       c.balance = (c.balance ?? 0) + t.amount;
       c.today += t.amount;
       c.todayBy[t.a.address] = (c.todayBy[t.a.address] ?? 0) + t.amount;
-      if (t.type === "payout") c.streak = (c.streak ?? 0) + 1;
+      if (t.type === "payout") { c.streak = (c.streak ?? 0) + 1; c.todayMin = Math.round((c.todayMin + (t.minutes ?? 0)) * 10) / 10; }
       if (t.type === "bail" || t.type === "busted") c.streak = 0;
       c.last = { id: `${now}-${t.a.address}-${t.type}`, amount: t.amount, label: t.label, member: t.member ?? null, agent: t.a.address, at: now };
       lines.push(JSON.stringify({
@@ -154,17 +165,33 @@ export class Economy {
     this.append(lines);
   }
 
-  // One write at a time, so two quick transactions never race on the file: the queue is
-  // global, shared by every Economy this runtime makes (a reload makes a new one).
-  append(lines) {
-    const path = ledgerPath();
-    globalThis.__viceLedger = (globalThis.__viceLedger ?? Promise.resolve()).then(async () => {
-      await fs.mkdir(`${appHome()}/data`, { recursive: true }).catch(() => {});
-      let old = "";
-      try { old = await fs.readFile(path, "utf8"); } catch {}
-      await fs.writeFile(path, old + lines.join("\n") + "\n");
-    }).catch((e) => console.warn(`vice-crew: ledger write failed: ${e}`));
-  }
+  append(lines) { appendLedger(lines); }
+}
+
+// One write at a time, so two quick transactions never race on the file: the queue is
+// global, shared by every Economy and shop this runtime makes (a reload makes a new one).
+function appendLedger(lines) {
+  const path = ledgerPath();
+  globalThis.__viceLedger = (globalThis.__viceLedger ?? Promise.resolve()).then(async () => {
+    await fs.mkdir(`${appHome()}/data`, { recursive: true }).catch(() => {});
+    let old = "";
+    try { old = await fs.readFile(path, "utf8"); } catch {}
+    await fs.writeFile(path, old + lines.join("\n") + "\n");
+  }).catch((e) => console.warn(`vice-crew: ledger write failed: ${e}`));
+}
+
+// Spends money: a shop purchase or a real-life reward. Refused (false) when the balance
+// doesn't cover it, so spending never runs the balance into debt.
+export function spend(amount, type, label, note = null) {
+  const c = { ...cash() };
+  const now = Date.now();
+  if (!(amount > 0) || (c.balance ?? 0) < amount) return false;
+  rollDay(c, now);
+  c.balance = (c.balance ?? 0) - amount;
+  c.last = { id: `${now}-${type}`, amount: -amount, label, member: null, agent: null, at: now };
+  setShared(CASH_KEY, c);
+  appendLedger([JSON.stringify({ at: new Date(now).toISOString(), type, label, amount: -amount, balance: c.balance, note })]);
+  return true;
 }
 
 // The ledger's lines, newest first (at most `limit`).

@@ -1,0 +1,17 @@
+{
+  "backdrops": [
+    { "label": "Sunset Pier", "image": "backgrounds/vice/pier.jpg", "price": 30000, "desc": "My own photo." },
+    { "label": "Toxic Swamp", "gradient": ["#00ff99", "#003322"], "angle": 160, "price": 20000 }
+  ],
+  "palettes": [
+    { "label": "Mint Julep", "sunset": ["#9effc9", "#3fe0d0"], "accent": "#2fd39a", "price": 25000 }
+  ],
+  "fonts": [
+    { "label": "Comic Neue", "family": "Comic Neue", "scale": 1, "price": 10000 }
+  ],
+  "radars": [
+    { "label": "Treasure map", "map": "backgrounds/vice/treasure-map.png", "price": 50000 }
+  ],
+  "prices": { "g-ocean": 5000 },
+  "hide": ["g-flamingo"]
+}

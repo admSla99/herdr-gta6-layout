@@ -8,6 +8,9 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 
 const DISPLAY = "Anton";
+// The display font bought in the shop (shared "vice.look"), scaled to sit like Anton.
+const display = () => shared("vice.look")?.font ?? DISPLAY;
+const ds = (n) => n * (shared("vice.look")?.fontScale ?? 1);
 const SIREN = (c) => `mods/vice-crew/sprites/badge-siren-${c}.svg`;
 
 // Signal bars like a police radio: they rise and fall while the agent is talking (working),
@@ -27,7 +30,7 @@ function siren(size) {
     .child(image(SIREN("red")).size(size).loop("opacity", { from: 7, to: -6, period: 500, easing: "linear" }))
     .child(image(SIREN("blue")).absolute().top(0).left(0).size(size).loop("opacity", { from: -6, to: 7, period: 500, easing: "linear" }));
 }
-import { panes, props, run, theme, home, layout } from "herdr";
+import { panes, props, run, theme, home, layout, shared } from "herdr";
 
 // Match the first visible tab frame, including the active child of a stack.
 function paneFrame(node) {
@@ -101,9 +104,9 @@ export default class Pane extends View {
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
       .child(div().flex_none().truncate().max_w(260).text_color(p.focused ? t.foreground : t.muted)
-        .font_family(DISPLAY).text_size(14).child(name))
+        .font_family(display()).text_size(ds(14)).child(name))
       .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd)))
-      .when(st === "blocked", el => el.child(siren(16)).child(div().flex_none().font_family(DISPLAY).text_size(13).text_color(t.blocked).child("Wanted")))
+      .when(st === "blocked", el => el.child(siren(16)).child(div().flex_none().font_family(display()).text_size(ds(13)).text_color(t.blocked).child("Wanted")))
       .when(st === "done", el => el.child(image("mods/vice-crew/sprites/badge-cash.svg").size(16).flex_none()))
       .when(Boolean(st), el => el.child(signal(t, st)))
       .when(this.hovered, el => el

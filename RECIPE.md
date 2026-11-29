@@ -122,8 +122,50 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 - **Wanted stars.** One lit star per blocked agent, six at most, pulsing; a
   click focuses the first agent in the crew's order (`agent.select {index: 1}`).
 - **Statement.** Clicking the balance opens "Leonida Savings" as a dialog:
-  balance, today, this week, top earner, longest job, streak, then every
-  transaction newest first, and where the ledger lives.
+  balance, today and this week (earnings only), top earner, longest job,
+  streak, spent this week, a green "Shop" button, then every transaction
+  newest first, and where the ledger lives.
+- **Shop.** A green bag left of the balance (also "Vice shop" in the palette,
+  or the statement's Shop button) opens "Vice Shop", a 700px dialog with the
+  balance and five pages of 318px cards (preview, name, price):
+  - **Backdrops:** beach, neon and VI free; six drawn gradients ($15k-$40k:
+    Ocean Drive, Miami Nights, Golden Hour, Everglades, Midnight Run,
+    Flamingo); every other .jpg/.png in `backgrounds/vice/` as a $35k postcard.
+  - **Colors:** six palettes (Vice Pink free, then $20k-$30k). A palette sets
+    the sunset (brand band, shown tab, tab strip, toast edge) and the root
+    `colors.accent`.
+  - **Fonts:** the display font (names, headers, shown tab): Anton free, Bebas
+    Neue, Russo One, Permanent Marker, Press Start 2P, Monoton ($15k-$30k),
+    each scaled to sit like Anton.
+  - **Add-ons:** radar skins (classic free, Neon $35k, Blueprint $30k; a skin
+    is shown day and night) and two gadgets you switch on and off: Punch
+    clock ($40k, "On the clock 2h 14m" in the status bar: minutes of paid jobs
+    today) and Hot streak ($45k, a flame and "x2 HOT" by the balance while
+    the streak is 4 or more).
+  - **Real life:** rewards you set yourself (presets from a $5,000 coffee
+    break to a $400,000 new game), each with a bar of how far the balance
+    is, "Redeem" when it's covered, a star to make it the goal (shown in the
+    status bar with its bar, a click opens this page) and remove. Add one
+    with a name and a price. Worked today and this week, and the last six
+    redeemed.
+  - **Your own items:** "Customize" (top right on the look pages) writes a
+    starter `~/.config/herdr-app/vice-shop.json` if there is none (empty
+    lists, a `_help` list and `examples`) and opens it in VS Code, else
+    Notepad / TextEdit / xdg-open. "Reload" reads it again (the shop also
+    reads it each time it opens, and the crew at start). Lists `backdrops`
+    (`image` path or `gradient` of two colors plus `angle`), `palettes`
+    (`sunset` two colors, optional `accent`), `fonts` (`family`, optional
+    `scale`), `radars` (`map`, an image of 248x150); every item has `label`,
+    `price` (0 = free), optional `desc` and `id` (default from the label, e.g.
+    `my-pal-mint-julep`). `prices` reprices any item by id, `hide` takes items
+    out (beach, vice, anton and classic always stay). Own items carry a pink
+    "YOURS" tag; a font not installed says so on its card; mistakes show in a
+    red box above the cards and those items are left out.
+  Buying and redeeming take two clicks ("Buy $X", then "Confirm" within 3s),
+  never more than the balance; an owned look shows "Equip" or "Equipped".
+  Both book a ledger line ("purchase", "reward"), show "-$X" pulsing by the
+  balance, and leave today's takings and the streak alone. A redeemed reward
+  posts "Reward unlocked".
 - **Toasts** (`vice-toast`, set as the layout's `toast`). "<program> finished"
   becomes "Job done" (Anton 22px, `done`, sunset edge) with the member's picture,
   the payout in Bungee and "<Member> · <program> finished"; "<program> needs
@@ -131,9 +173,11 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
   toasts look like Herdr's own. A click goes to the agent.
 - **Sounds.** `job-done.mp3` (a cash register) and `wanted.mp3` (a police yelp),
   set as `sounds.done` and `sounds.blocked` in settings.json.
-- **Backdrop.** Clicking "Leonida" cycles beach → neon → VI (shared
-  `vice.backdrop`, beach by default); `vice-brand` writes the root background
-  with `layout.set`, only when it differs and only while an image is shown.
+- **Backdrop.** Clicking "Leonida" cycles the backdrops you own (beach → neon →
+  VI and whatever the shop sold you; shared `vice.backdrop`, beach by default);
+  `vice-brand` writes the root background (image or gradient) and the shop's
+  accent with `layout.set`, only when they differ and only while the layout
+  shows a backdrop.
 - **Districts.** Click switches, right-click opens the shipped space menu (New
   worktree and Open worktree when the space is in a git repo), drag reorders.
   Emblems are kept in shared `vice.districts`, least used first, stable per
@@ -160,7 +204,18 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
     `stats.js` (model and context parsing), `cash.js` (the economy and ledger;
     job tracking in the mod's `localStorage`, balance in shared `vice.cash`,
     every transaction a JSON line in `data/vice-ledger.jsonl`, writes queued
-    on one global promise). It also renders the statement for `{ ledger: true }`.
+    on one global promise; `spend()` for the shop), `shop.js` (the catalog,
+    the shop dialog for `{ shop: true, tab? }`, and the look). It also renders
+    the statement for `{ ledger: true }`, and answers the palette's
+    `vice-crew.shop` and `vice-crew.rewards`.
+  - Shop state is shared: `vice.shop` (owned and equipped), `vice.look` (what
+    the other mods draw with: sunset, accent, font, fontScale, radar, clock,
+    flame, radarMap, owned backdrops), `vice.rewards` (`{ list, goal }`).
+    `catalog()` merges the built-in items, the postcards and `vice-shop.json`;
+    the crew loads the postcards and the file before it first writes the
+    look, so bought ones never drop out after a restart. Mods can't
+    import each other's files, so the shop lives in `vice-crew` (next to the
+    money) and every other mod reads only `vice.look`.
   - `vice-spaces` from `spaces`, `vice-tabs` from `tabs`, `vice-pane` from
     `pane`, `vice-status` from `workspace-status`, `vice-toast` from `toast`.
 - **New:** `vice-brand` (uses `workspace-chrome` icons and `picker`) and
@@ -200,7 +255,10 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 - Herdr's runtime has no `Intl`: `toLocaleString` doesn't group thousands, so
   money is formatted with a regex (`$15,150`).
 - Fonts in a mod's `fonts/` load at start or on the next look change; right
-  after install switch layouts once (`ctrl-shift-l`) to see Anton and Bungee.
+  after install switch layouts once (`ctrl-shift-l`) to see Anton, Bungee and
+  the shop's fonts (until then the Fonts page previews in the UI font).
+- The shop's fonts: Bebas Neue, Russo One, Monoton and Press Start 2P are OFL,
+  Permanent Marker is Apache 2.0; their licenses sit beside them in `fonts/`.
 - Status reads are flaky across a mod reload: never act on an agent missing
   from one look. Casting waits 10 minutes, Busted 30 seconds.
 - Claude Code reports idle at the end of a turn and blocked on a permission
@@ -222,3 +280,11 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 - An agent waiting on a permission lights a star, flashes on the minimap and
   in its district, and answering it within 30s pays a $250 Getaway.
 - With `cast/cast.json` and its PNGs present, cards show portraits and names.
+- A `vice-shop.json` like `vice-shop.example.json` adds its items to the
+  shop with a "YOURS" tag after Reload; a broken entry shows in the red box.
+- The bag opens the shop. Buying a palette turns the sunset band and the shown
+  tab to it, a gradient backdrop shows behind the panes, a font changes the
+  crew's names, and a radar skin replaces the map; each purchase is a
+  "purchase" line in the ledger and lowers the balance.
+- A reward made the goal shows in the status bar; redeeming it lowers the
+  balance and adds a "reward" line.

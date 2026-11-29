@@ -5,6 +5,12 @@ import { spaces, panes, agents, run, openOverlay, theme, window as appWindow, sh
 const DISPLAY = "Anton";
 const INK = "#1a0f2e";
 const SUNSET = ["#ff4f9a", "#ff9447"];
+// What the shop bought (shared "vice.look"): the sunset, the display font and its scale.
+const look = () => shared("vice.look") ?? {};
+const sunset = () => look().sunset ?? SUNSET;
+const display = () => look().font ?? DISPLAY;
+const ds = (n) => n * (look().fontScale ?? 1);
+const STREAK_MAX = 4;
 // A poster panel: the shown tab leans like a cut from a loading screen.
 const SLANT = () => PathBuilder.fill().add_polygon([["7%", 0], ["100%", 0], ["93%", "100%"], [0, "100%"]], true).build();
 const RECT = () => PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build();
@@ -133,7 +139,21 @@ export default class Tabs extends View {
         .child(h_flex().gap(4).items_center()
           .child(div().font_family(MONEY_FONT).text_size(11.5).child(signed(last.amount)))
           .child(div().child(last.label)))))
+      // The shop's Hot streak: a flame while the streak multiplier is maxed out.
+      .when(Boolean(look().flame) && (c.streak ?? 0) >= STREAK_MAX, (el) => el.child(h_flex().flex_none().gap(3).px(5).h(18).rounded(3)
+        .bg("#ff7a1a33").items_center().tooltip(`Hot streak: ${c.streak} jobs in a row, paying x2`)
+        .child(svg("mods/vice-tabs/flame.svg").size(12).text_color("#ff9447").loop("opacity", { from: 1, to: 0.55, period: 900 }))
+        .child(div().font_family(MONEY_FONT).text_size(10).text_color("#ff9447").child("x2 HOT"))))
       .child(hudMoney(money(balance), 17, balance < 0 ? "#ff6b7a" : "#ffffff"));
+  }
+
+  // The shop: looks for the layout and real-life rewards, paid from the balance.
+  shopButton(t, stop) {
+    return div().id("shop").size(28).flex_none().flex().items_center().justify_center().rounded(3).cursor_pointer()
+      .text_color("#4fd66a").hover((s) => s.bg(t.hover)).tooltip("Vice shop: backdrops, colors, fonts, add-ons and real-life rewards")
+      .on_mouse_down("left", stop)
+      .on_click(() => openOverlay({ mod: "vice-crew", kind: "dialog", width: 700, height: 0.86, props: { shop: true } }))
+      .child(svg("mods/vice-tabs/shop.svg").size(17));
   }
 
   render(cx) {
@@ -157,7 +177,7 @@ export default class Tabs extends View {
       return h_flex().id(`tab-${c.id}`).relative().h(30).px(c.active ? 16 : 10).gap(7).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
-        .when(c.active, el => el.child(paint(SLANT(), SUNSET[0], SUNSET[1])).text_color(INK))
+        .when(c.active, el => el.child(paint(SLANT(), sunset()[0], sunset()[1])).text_color(INK))
         .when(!c.active, el => el.rounded(3).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
@@ -167,7 +187,7 @@ export default class Tabs extends View {
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(c.active ? INK : t.muted) : image(program.icon).size(14)))
-        .child(div().max_w(170).truncate().when(c.active, el => el.font_family(DISPLAY).text_size(15)).child(c.zoomed ? `${name} Z` : name))
+        .child(div().max_w(170).truncate().when(c.active, el => el.font_family(display()).text_size(ds(15))).child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(c.active ? INK : t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(7).rounded(4).border_1().border_color(c.active ? INK : t.chrome).bg(t[c.status])))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(INK + "b3").hover(s => s.text_color(INK)).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
@@ -207,6 +227,7 @@ export default class Tabs extends View {
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
         .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .children(shown.map(item)))
+      .child(this.shopButton(t, stop))
       .child(this.wallet(t, cx, stop))
       .child(stars)
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
@@ -239,6 +260,6 @@ export default class Tabs extends View {
         .child(button("close-window", w.platform === "windows" ? svg("mods/vice-tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
     return v_flex().size_full().min_w(0)
       .child(bar.flex_1().h_auto().min_h(0))
-      .child(div().relative().h(2).w_full().flex_none().child(paint(RECT(), SUNSET[0], SUNSET[1], 90)));
+      .child(div().relative().h(2).w_full().flex_none().child(paint(RECT(), sunset()[0], sunset()[1], 90)));
   }
 }

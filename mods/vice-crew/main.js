@@ -2,14 +2,21 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, hc, checking } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, hc, checking, nextCommand } from "herdr";
 import { parseModel, parseContext } from "./stats.js";
 import { castFor, crewSprite, moodOf, crewName, loadCast } from "./crew.js";
-import { Economy, cash, money, signed, readLedger, ledgerPath } from "./cash.js";
+import { Economy, cash, money, signed, readLedger, ledgerPath, EARNED } from "./cash.js";
+import { Shop, applyLook, loadCustom, findPostcards } from "./shop.js";
 
-const LEDGER_ICON = { payout: "badge-cash", getaway: "badge-cash", bail: "badge-siren-red", busted: "badge-siren-blue" };
+const LEDGER_ICON = { payout: "badge-cash", getaway: "badge-cash", bail: "badge-siren-red", busted: "badge-siren-blue", purchase: "badge-cash", reward: "badge-cash" };
+
+// The shop: a dialog of this mod (it books money through cash.js). `tab` opens a page.
+const openShop = (tab) => openOverlay({ mod: "vice-crew", kind: "dialog", width: 700, height: 0.86, props: { shop: true, tab } });
 
 const DISPLAY = "Anton";
+// The display font bought in the shop (vice.look), scaled to sit like Anton.
+const display = () => shared("vice.look")?.font ?? DISPLAY;
+const ds = (n) => n * (shared("vice.look")?.fontScale ?? 1);
 const SPRITE_SIZE = 40;
 const RAIL_SPRITE_SIZE = 28;
 const STATS_PERIOD = 15000;
@@ -95,6 +102,7 @@ export default class Agents extends View {
   init(_props, cx) {
     if (props()?.sortMenu) return;
     if (props()?.ledger) { this.loadLedger(cx); return; }
+    if (props()?.shop) { this.shop = new Shop(this, cx); return; }
     this.folded = new Set();
     // Each agent's last state and when it changed (ms), kept across restarts.
     try { this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}"); } catch { this.changed = {}; }
@@ -111,6 +119,29 @@ export default class Agents extends View {
     this.readStats(cx);
     this.economy = new Economy();
     cx.spawn(async () => { await loadCast(); });
+    // The look needs the postcards and vice-shop.json first, or bought ones would drop out.
+    cx.spawn(async () => {
+      globalThis.__viceCards = await findPostcards();
+      await loadCustom();
+      applyLook();
+    });
+    // Minutes worked today started being counted with the shop: fill them in once from the ledger.
+    cx.spawn(async () => {
+      if (cash().todayMin != null) return;
+      const day = new Date().toISOString().slice(0, 10);
+      const rows = await readLedger(2000);
+      const min = rows.filter((r) => r.type === "payout" && r.at?.slice(0, 10) === day).reduce((n, r) => n + (r.minutes ?? 0), 0);
+      const c = cash();
+      if (c.todayMin == null && c.day === day) setShared("vice.cash", { ...c, todayMin: Math.round(min * 10) / 10 });
+    });
+    // The palette's "Vice shop" and "Vice rewards".
+    cx.spawn(async () => {
+      for (;;) {
+        const c = await nextCommand();
+        if (c === "shop") openShop();
+        if (c === "rewards") openShop("rewards");
+      }
+    });
   }
 
   readStats(cx) {
@@ -281,7 +312,8 @@ export default class Agents extends View {
     const rows = this.ledger ?? [];
     const now = Date.now();
     const since = (ms) => rows.filter((r) => now - Date.parse(r.at) <= ms);
-    const sum = (rs) => rs.reduce((n, r) => n + r.amount, 0);
+    const sum = (rs) => rs.filter((r) => EARNED.has(r.type ?? "payout")).reduce((n, r) => n + r.amount, 0);
+    const spent = since(7 * 86400000).filter((r) => !EARNED.has(r.type ?? "payout")).reduce((n, r) => n - r.amount, 0);
     const earners = {};
     for (const r of rows) if (r.member && r.amount > 0) earners[r.member] = (earners[r.member] ?? 0) + r.amount;
     const best = Object.entries(earners).sort((a, b) => b[1] - a[1])[0];
@@ -301,6 +333,11 @@ export default class Agents extends View {
     return v_flex().size_full().bg(t.popover).p(16).gap(12)
       .child(h_flex().items_center().justify_between()
         .child(div().font_family(DISPLAY).text_size(24).text_color(t.foreground).child("Leonida Savings"))
+        .child(div().flex_1())
+        .child(h_flex().id("ledger-shop").px(10).py(4).mr(4).gap(6).items_center().rounded(4).text_size(12).font_semibold().cursor_pointer()
+          .bg("#4fd66a").text_color("#1a0f2e").hover((s) => s.opacity(0.88))
+          .on_click(() => { closeOverlay(props().overlay); openShop(); })
+          .child(svg("mods/vice-tabs/shop.svg").size(13)).child("Shop"))
         .child(div().id("ledger-close").px(8).py(4).rounded(4).text_size(12).text_color(t.dim).cursor_pointer()
           .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => closeOverlay(props().overlay)).child("Close")))
       .child(h_flex().gap(8)
@@ -310,7 +347,8 @@ export default class Agents extends View {
       .child(h_flex().gap(8)
         .child(stat("Top earner", best ? `${best[0]} ${money(best[1])}` : "Nobody yet"))
         .child(stat("Longest job", longest ? `${longest.minutes} min` : "None yet"))
-        .child(stat("Streak", `${w.streak ?? 0} jobs`)))
+        .child(stat("Streak", `${w.streak ?? 0} jobs`))
+        .child(stat("Spent this week", money(spent))))
       .child(div().text_size(11).text_color(t.dim).child(`Every transaction is kept in ${ledgerPath()}`))
       .child(v_flex().id("ledger-list").flex_1().min_h(0).overflow_y_scrollbar()
         .when(this.ledger === null, (el) => el.child(div().p(10).text_size(12).text_color(t.dim).child("Opening the books…")))
@@ -323,6 +361,7 @@ export default class Agents extends View {
     const t = theme();
     if (props()?.sortMenu) return this.sortMenu(t);
     if (props()?.ledger) return this.ledgerView(t);
+    if (props()?.shop) return this.shop.render(t);
     const collapsed = narrow();
     const sort = sortOf();
     let list = agents();
@@ -488,7 +527,7 @@ export default class Agents extends View {
           })).child(face)))
         .child(v_flex().flex_1().min_w(0).gap(1)
           .when(Boolean(member), el => el.child(h_flex().min_w(0).gap(7).items_baseline()
-            .child(div().flex_none().font_family(DISPLAY).text_size(15).text_color(t.foreground).child(crewName(member) ?? ""))
+            .child(div().flex_none().font_family(display()).text_size(ds(15)).text_color(t.foreground).child(crewName(member) ?? ""))
             .child(div().min_w(0).truncate().text_size(11).text_color(t[a.status] ?? t.dim).child(moodOf(a.status, when ? now - when : 0)))
             .when(Boolean(todayBy[a.address]), el => el.child(div().flex_none().text_size(11).font_semibold()
               .text_color(todayBy[a.address] < 0 ? t.blocked : "#4fd66a").child(`${signed(todayBy[a.address])} today`)))))
@@ -559,7 +598,7 @@ export default class Agents extends View {
             .flex_none()
             .items_center()
             .justify_between()
-            .child(div().font_family(DISPLAY).text_size(14).text_color(t.dim).child("Crew"))
+            .child(div().font_family(display()).text_size(ds(14)).text_color(t.dim).child("Crew"))
             .child(
               div()
                 .id("ag-sort")

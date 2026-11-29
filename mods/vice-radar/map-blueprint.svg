@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 150" width="496" height="300">
+  <defs><clipPath id="r"><rect x="0" y="0" width="248" height="150" rx="16"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <rect width="248" height="150" fill="#123a73"/>
+    <g stroke="#ffffff" stroke-opacity="0.08" stroke-width="1">
+      <path d="M0 10H248M0 20H248M0 30H248M0 40H248M0 50H248M0 60H248M0 70H248M0 80H248M0 90H248M0 100H248M0 110H248M0 120H248M0 130H248M0 140H248"/>
+      <path d="M10 0V150M20 0V150M30 0V150M40 0V150M50 0V150M60 0V150M70 0V150M80 0V150M90 0V150M100 0V150M110 0V150M120 0V150M130 0V150M140 0V150M150 0V150M160 0V150M170 0V150M180 0V150M190 0V150M200 0V150M210 0V150M220 0V150M230 0V150M240 0V150"/>
+    </g>
+    <path d="M196 0 C188 30 204 52 196 80 C190 104 206 126 200 150 L248 150 L248 0 Z" fill="#0d2c5a" stroke="#cfe3ff" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+    <g fill="none" stroke="#cfe3ff" stroke-opacity="0.7" stroke-width="1.2">
+      <rect x="22" y="18" width="40" height="26" rx="2"/>
+      <rect x="120" y="96" width="30" height="22" rx="2"/>
+      <rect x="74" y="20" width="34" height="30" rx="2"/>
+      <rect x="20" y="70" width="44" height="34" rx="2"/>
+      <path d="M22 18L62 44M62 18L22 44" stroke-opacity="0.3"/>
+      <path d="M120 96L150 118M150 96L120 118" stroke="#ff9447" stroke-opacity="0.9" stroke-width="1.6"/>
+    </g>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#e8f1ff">
+      <g stroke-width="7" stroke-opacity="0.22">
+        <path d="M-10 60 C40 58 90 64 140 56 C160 52 176 40 190 20"/>
+        <path d="M70 160 C74 120 96 96 104 60 C110 32 104 12 100 -10"/>
+        <path d="M-10 118 C40 116 80 120 120 126 C150 130 170 138 190 160"/>
+      </g>
+      <g stroke-width="1.3" stroke-dasharray="5 4" stroke-opacity="0.9">
+        <path d="M-10 60 C40 58 90 64 140 56 C160 52 176 40 190 20"/>
+        <path d="M70 160 C74 120 96 96 104 60 C110 32 104 12 100 -10"/>
+        <path d="M-10 118 C40 116 80 120 120 126 C150 130 170 138 190 160"/>
+      </g>
+      <g stroke-width="1" stroke-opacity="0.55">
+        <path d="M14 -10 L16 160"/>
+        <path d="M150 -10 C148 40 156 90 160 160"/>
+        <path d="M-10 88 L180 92"/>
+        <path d="M40 30 L180 34"/>
+      </g>
+    </g>
+  </g>
+  <rect x="1" y="1" width="246" height="148" rx="15.5" fill="none" stroke="#cfe3ff80" stroke-width="2"/>
+</svg>

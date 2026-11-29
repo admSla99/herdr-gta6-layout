@@ -1,6 +1,7 @@
 // Vice City layout's sidebar head: a sunset band with "Leonida", the island clock,
-// search and the sidebar fold. Clicking the name picks the backdrop:
-// beach (the default, light and dark) -> neon -> VI -> beach.
+// search and the sidebar fold. Clicking the name cycles the backdrops you own
+// (beach, neon and VI are free; more come from the shop, shared "vice.look").
+// It also carries the shop's look onto the layout: the backdrop and the accent color.
 
 import { View, div, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -17,13 +18,15 @@ const title = () => fonts().find((f) => /^pricedown/i.test(f)) ?? DISPLAY;
 const loose = (text) => (title() === DISPLAY ? text : [...text].join(String.fromCharCode(0x200c)));
 const INK = "#1a0f2e";
 const SUNSET = ["#ff4f9a", "#ff9447"];
-const BACKDROPS = {
-  beach: { label: "Beach", image: "backgrounds/vice/beach.jpg" },
-  neon: { label: "Neon", image: "backgrounds/vice/neon.jpg" },
-  vi: { label: "VI", image: "backgrounds/vice/vi.jpg" },
-};
-const ORDER = ["beach", "neon", "vi"];
+const DEFAULT_BACKDROPS = [
+  { id: "beach", label: "Beach", background: { image: "backgrounds/vice/beach.jpg", fit: "cover" } },
+  { id: "neon", label: "Neon", background: { image: "backgrounds/vice/neon.jpg", fit: "cover" } },
+  { id: "vi", label: "VI", background: { image: "backgrounds/vice/vi.jpg", fit: "cover" } },
+];
 const BG_KEY = "vice.backdrop";
+const look = () => shared("vice.look") ?? {};
+const sunsetColors = () => look().sunset ?? SUNSET;
+const owned = () => (Array.isArray(look().backdrops) && look().backdrops.length ? look().backdrops : DEFAULT_BACKDROPS);
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -45,12 +48,10 @@ function toggleSidebar() {
 
 const RECT = () => PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("100%", "100%").line_to("0%", "100%").close().build();
 const sunset = (angle = 100) =>
-  window.paint_path(RECT(), Background.linear_gradient(angle, SUNSET[0], SUNSET[1])).absolute().top(0).left(0).size_full();
+  window.paint_path(RECT(), Background.linear_gradient(angle, sunsetColors()[0], sunsetColors()[1])).absolute().top(0).left(0).size_full();
 
-const choice = () => (ORDER.includes(shared(BG_KEY)) ? shared(BG_KEY) : "beach");
-const wanted = () => {
-  return BACKDROPS[choice()].image;
-};
+const choice = () => owned().find((b) => b.id === shared(BG_KEY)) ?? owned()[0];
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const clock = () => {
   const d = new Date();
@@ -66,15 +67,23 @@ export default class ViceBrand extends View {
     });
   }
 
-  // The backdrop follows the choice and the light: only while this layout shows an image.
+  // The backdrop and the accent follow the shop: only while this layout shows a backdrop
+  // (an image or a gradient), so a layout without one is left alone.
   syncBackdrop(cx) {
     const root = layout();
-    const image = root?.background?.image;
-    const want = wanted();
-    if (!image || image === want || this.pending === want) return;
-    this.pending = want;
+    if (!root?.background || !(root.background.image || root.background.gradient)) return;
+    const bg = choice().background;
+    const accent = look().accent ?? null;
+    const colors = { ...(root.colors ?? {}) };
+    if (accent) colors.accent = accent; else delete colors.accent;
+    const changed = !same(root.background, bg) || !same(root.colors ?? {}, colors);
+    const key = JSON.stringify([bg, colors]);
+    if (!changed || this.pending === key) return;
+    this.pending = key;
     cx.spawn(async () => {
-      run("layout.set", { layout: { ...layout(), background: { image: want, fit: "cover" } } });
+      const next = { ...layout(), background: bg };
+      if (Object.keys(colors).length) next.colors = colors; else delete next.colors;
+      run("layout.set", { layout: next });
       this.pending = null;
     });
   }
@@ -90,9 +99,9 @@ export default class ViceBrand extends View {
     this.syncBackdrop(cx);
     const collapsed = narrow();
     const w = appWindow();
+    const list = owned();
     const c = choice();
-    const next = ORDER[(ORDER.indexOf(c) + 1) % ORDER.length];
-    const label = (k) => BACKDROPS[k].label;
+    const next = list[(list.indexOf(c) + 1) % list.length];
     const band = div().relative().size_full().overflow_hidden().child(sunset())
       .child(svg("mods/vice-brand/palm.svg").absolute().right(-10).top(-6).size(70).text_color(INK + "40"))
       .child(svg("mods/vice-brand/palm.svg").absolute().right(34).top(10).size(46).text_color(INK + "2b"));
@@ -107,8 +116,8 @@ export default class ViceBrand extends View {
         .child(v_flex().flex_1().min_w(0)
           .child(div().id("brand-name").flex_none().font_family(title()).text_size(26).line_height("30px").text_color(INK).cursor_pointer()
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-            .on_click(() => setShared(BG_KEY, next))
-            .tooltip(`Backdrop: ${label(c)}. Click for ${label(next)}.`)
+            .on_click(() => setShared(BG_KEY, next.id))
+            .tooltip(list.length > 1 ? `Backdrop: ${c.label}. Click for ${next.label}.` : `Backdrop: ${c.label}. More in the shop.`)
             .child(loose("Leonida")))
           .child(div().font_family(title()).text_size(14).line_height("17px").text_color(INK).child(loose(`Vice City · ${clock()}`))))
         .child(this.button("search", "search", "Find a space or tab", () => run("mod.open", { name: "picker" })))

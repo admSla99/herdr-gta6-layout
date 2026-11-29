@@ -13,6 +13,11 @@ an agent finishes pays out.
 - **Wanted stars:** six stars, one per agent waiting on you.
 - **Money:** payouts for finished jobs, getaway bonuses, bail and busted
   penalties, all kept in a ledger.
+- **Shop:** spend it on backdrops, color palettes, display fonts, radar skins
+  and gadgets (a punch clock, a hot-streak flame), or on real-life rewards you
+  set yourself: a coffee break, an evening off, a new game. Add your own
+  items with the shop's Customize button (`vice-shop.json`, see
+  `vice-shop.example.json`).
 
 An unofficial fan layout, not affiliated with or endorsed by Rockstar Games.
 

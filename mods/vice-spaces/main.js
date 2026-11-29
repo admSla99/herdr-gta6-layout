@@ -8,6 +8,9 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
 
 const DISPLAY = "Anton";
+// The display font bought in the shop (shared "vice.look"), scaled to sit like Anton.
+const display = () => shared("vice.look")?.font ?? DISPLAY;
+const ds = (n) => n * (shared("vice.look")?.fontScale ?? 1);
 // Each space is a district of Leonida with its own emblem, kept in shared "vice.districts".
 const EMBLEMS = ["palm", "flamingo", "gator", "boat", "lighthouse", "motel", "orange", "shell"];
 const DISTRICT_KEY = "vice.districts";
@@ -558,7 +561,7 @@ export default class Spaces extends View {
           .when(!tree, el => el.child(h_flex().size(28).flex_none().rounded(4).bg(fill + "33").border_1().border_color(fill + "88")
             .items_center().justify_center().child(image(emblemPath(this.emblems?.[w.id] ?? "palm")).size(24))))
           .child(v_flex().flex_1().min_w(0).gap(0)
-            .child(div().min_w(0).text_color(t.foreground).when(on && !tree, el => el.font_family(DISPLAY).text_size(15)).child(w.name))
+            .child(div().min_w(0).text_color(t.foreground).when(on && !tree, el => el.font_family(display()).text_size(ds(15))).child(w.name))
             .when(!tree && this.crewText(w) !== "", el => el.child(div().min_w(0).truncate().text_size(10.5).text_color(this.crewColor(w, t)).child(this.crewText(w))))
             .when(Boolean(tail), el => el.child(tail)))
           .when(w.status === "blocked", el => el.child(siren(16))),
@@ -626,7 +629,7 @@ export default class Spaces extends View {
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
-        .when(!collapsed, el => el.child(div().font_family(DISPLAY).text_size(14).child("Districts")))
+        .when(!collapsed, el => el.child(div().font_family(display()).text_size(ds(14)).child("Districts")))
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)

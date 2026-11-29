@@ -90,7 +90,9 @@ export default class Radar extends View {
     const others = list.filter((a) => a !== me);
     const target = [...others].filter((a) => RANK[a.status]).sort((a, b) => RANK[b.status] - RANK[a.status])[0];
     const wanted = list.filter((a) => a.status === "blocked").length;
-    const day = this.day;
+    // A skin bought in the shop replaces the day and night maps (and reads as night).
+    const skin = shared("vice.look")?.radarMap ?? null;
+    const day = skin ? false : this.day;
     if (narrow()) {
       return h_flex().size_full().items_center().justify_center().bg(t.chrome).border_t(1).border_color(t.border)
         .child(div().size(10).rounded_full().bg(wanted ? t.blocked : list.some((a) => a.status === "working") ? t.working : t.dim)
@@ -104,7 +106,7 @@ export default class Radar extends View {
     const targetSpot = target ? spot(target) : null;
     return v_flex().size_full().items_center().justify_center().bg(t.chrome).border_t(1).border_color(t.border)
       .child(div().relative().w(W).h(H).flex_none()
-        .child(image(`mods/vice-radar/map-${day ? "day" : "night"}.svg`).absolute().top(0).left(0).w(W).h(H))
+        .child(image(skin ?? `mods/vice-radar/map-${day ? "day" : "night"}.svg`).absolute().top(0).left(0).w(W).h(H))
         .when(Boolean(targetSpot), (el) => el.child(this.route(targetSpot)))
         // The waypoint on the map's top edge, above the target, like the satnav's pin.
         .when(Boolean(targetSpot), (el) => el.child(div().absolute().top(-6).left(targetSpot.x - 7).size(14).rounded_full()

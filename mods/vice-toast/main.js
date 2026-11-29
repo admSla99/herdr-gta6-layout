@@ -7,6 +7,9 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, run, theme, shared } from "herdr";
 
 const DISPLAY = "Anton";
+// The display font bought in the shop (shared "vice.look"), scaled to sit like Anton.
+const display = () => shared("vice.look")?.font ?? DISPLAY;
+const ds = (n) => n * (shared("vice.look")?.fontScale ?? 1);
 const PIXEL_NAMES = { bandit: "The Bandit", driver: "The Wheelman", hacker: "The Hacker", tourist: "Florida Man", skater: "The Skater", gator: "The Gator" };
 const crew = () => { const c = shared("vice.crew"); return c?.mode === "portraits" && c.names ? c : { mode: "pixel", names: PIXEL_NAMES }; };
 const picture = (member) => crew().mode === "portraits" ? `mods/vice-crew/cast/${member}.png` : `mods/vice-crew/sprites/${member}-idle.svg`;
@@ -86,14 +89,14 @@ export default class Toast extends View {
         closeOverlay(p.overlay);
       })
       // The poster edge: sunset for a paid job, red to blue for a wanted one.
-      .child(div().relative().w(6).h_full().flex_none().child(done ? paint("#ff4f9a", "#ff9447", 180) : paint("#ff3b4f", "#3b7bff", 180)))
+      .child(div().relative().w(6).h_full().flex_none().child(done ? paint(...(shared("vice.look")?.sunset ?? ["#ff4f9a", "#ff9447"]), 180) : paint("#ff3b4f", "#3b7bff", 180)))
       .child(h_flex().flex_1().min_w(0).h_full().pl(12).pr(16).gap(12).items_center()
         .child(div().relative().size(44).flex_none()
           .child(member ? image(picture(member)).size(44).rounded(4) : div().size(44).rounded(4).bg(done ? t.done : t.blocked))
           .child(div().absolute().top(-4).left(-4).child(badge)))
         .child(v_flex().flex_1().min_w(0)
           .child(h_flex().gap(8).items_baseline()
-            .child(div().font_family(DISPLAY).text_size(22).line_height("26px").text_color(done ? t.done : t.blocked).child(done ? "Job done" : "Wanted"))
+            .child(div().font_family(display()).text_size(ds(22)).line_height("26px").text_color(done ? t.done : t.blocked).child(done ? "Job done" : "Wanted"))
             .when(Boolean(paid), (el) => el.child(div().font_family("Bungee").text_size(15).text_color("#4fd66a")
               .child(`+$${String(Math.round(paid.amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} ${paid.label}`))))
           .child(div().truncate().text_size(12).text_color(t.muted).child(`${who} · ${program} ${done ? "finished" : "needs you"}`))

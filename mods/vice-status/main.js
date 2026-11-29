@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys, shared } from "herdr";
+import { spaces, agents, theme, run, window, keys, shared, openOverlay } from "herdr";
 
 export default class WorkspaceStatus extends View {
   // The palette key as actually bound, not a hardcoded one; without a
@@ -23,6 +23,34 @@ export default class WorkspaceStatus extends View {
       .child(div().text_color(today < 0 ? t.blocked : "#4fd66a").child(`Today ${fmt(today, true)}`))
       .child(div().text_color(t.muted).child(`Balance ${fmt(c.balance ?? 0)}`))
       .when((c.streak ?? 0) > 1, (el) => el.child(div().text_color(t.working).child(`Streak x${c.streak}`)));
+  }
+
+  // The shop's Punch clock: minutes the crew really worked today (paid jobs).
+  clock(t) {
+    const c = shared("vice.cash") ?? {};
+    if (!shared("vice.look")?.clock) return null;
+    const min = Math.round(c.day === new Date().toISOString().slice(0, 10) ? (c.todayMin ?? 0) : 0);
+    const text = min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m`;
+    return h_flex().gap(5).items_center().text_color(t.working).tooltip("Time your agents spent working on paid jobs today")
+      .child(svg("mods/vice-tabs/clock.svg").size(13)).child(`On the clock ${text}`);
+  }
+
+  // The real-life reward picked as the goal: how far the balance is. Click: the rewards.
+  goal(t) {
+    const r = shared("vice.rewards");
+    const g = r?.list?.find((x) => x.id === r.goal);
+    if (!g) return null;
+    const balance = shared("vice.cash")?.balance ?? 0;
+    const share = Math.max(0, Math.min(1, balance / g.price));
+    const ready = share >= 1;
+    return h_flex().id("goal").gap(6).items_center().cursor_pointer().text_color(ready ? "#4fd66a" : t.muted).hover((s) => s.text_color(t.foreground))
+      .tooltip(ready ? `You can afford ${g.name}. Click to redeem it.` : `Goal: ${g.name}. Click for your rewards.`)
+      .on_click(() => openOverlay({ mod: "vice-crew", kind: "dialog", width: 700, height: 0.86, props: { shop: true, tab: "rewards" } }))
+      .child(svg("mods/vice-tabs/star.svg").size(12).text_color("#ffd166"))
+      .child(div().max_w(160).truncate().child(ready ? `${g.name}: ready` : g.name))
+      .child(div().relative().w(60).h(5).rounded(3).bg(t.border).overflow_hidden()
+        .child(div().absolute().top(0).left(0).h_full().w(`${Math.round(share * 100)}%`).bg(ready ? "#4fd66a" : t.working)))
+      .when(!ready, (el) => el.child(div().text_color(t.dim).child(`${Math.floor(share * 100)}%`)));
   }
 
   render() {
@@ -48,6 +76,8 @@ export default class WorkspaceStatus extends View {
       .when(counts.length === 0, el => el.child(div().text_color(t.dim).child("The streets are quiet")))
       .children(counts.map(chip))
       .child(div().flex_1())
+      .when(Boolean(this.goal(t)), el => el.child(this.goal(t)))
+      .when(Boolean(this.clock(t)), el => el.child(this.clock(t)))
       .child(this.money(t))
       .child(div().id("palette").text_color(t.dim).hover(s => s.text_color(t.foreground)).on_click(() => run("app.palette")).child(this.hint(t)));
   }
