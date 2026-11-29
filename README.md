@@ -42,3 +42,7 @@ Switch back to your layout any time with `ctrl-shift-l`.
 [RECIPE.md](RECIPE.md) describes every part and how it is built. Fonts are
 [Anton](https://github.com/googlefonts/AntonFont) and
 [Bungee](https://github.com/djrrb/Bungee), both under the SIL Open Font License.
+The "Leonida" heading uses [Pricedown](https://www.dafont.com/pricedown.font) if
+you have it. Its license doesn't allow shipping it here, so download it yourself
+and install it, or put the `.otf` in `~/.config/herdr-app/fonts/`. Without it the
+heading falls back to Anton.

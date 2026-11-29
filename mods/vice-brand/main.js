@@ -4,9 +4,17 @@
 
 import { View, div, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { run, layout, settings, shared, setShared, window as appWindow } from "herdr";
+import { run, layout, settings, shared, setShared, fonts, window as appWindow } from "herdr";
 
 const DISPLAY = "Anton";
+// The heading's face: Pricedown when this machine has it, else Anton. Pricedown's
+// license forbids shipping it, so it isn't in the layout: each person installs it
+// (any installed font works, or put the .otf in the Herdr home's fonts/ folder).
+const title = () => fonts().find((f) => /^pricedown/i.test(f)) ?? DISPLAY;
+// Pricedown's default ligatures fuse letter pairs ("Le" tucks a long L foot under
+// the e), which reads as stretched letters. The text API sets no font features,
+// so a zero-width non-joiner between letters keeps each glyph on its own.
+const loose = (text) => (title() === DISPLAY ? text : [...text].join(String.fromCharCode(0x200c)));
 const INK = "#1a0f2e";
 const SUNSET = ["#ff4f9a", "#ff9447"];
 const BACKDROPS = {
@@ -90,19 +98,19 @@ export default class ViceBrand extends View {
       .child(svg("mods/vice-brand/palm.svg").absolute().right(34).top(10).size(46).text_color(INK + "2b"));
     if (collapsed) {
       return band.child(h_flex().absolute().size_full().items_center().justify_center()
-        .child(div().id("brand-fold").font_family(DISPLAY).text_size(22).text_color(INK).cursor_pointer()
-          .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(toggleSidebar).tooltip("Open sidebar").child("L")));
+        .child(div().id("brand-fold").font_family(title()).text_size(22).text_color(INK).cursor_pointer()
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(toggleSidebar).tooltip("Open sidebar").child(loose("L"))));
     }
     return band.child(
       h_flex().absolute().size_full().pl(14).pr(10).gap(6).items_center()
         .when(w?.platform === "macos" && !w?.fullscreen, (el) => el.pl(76))
         .child(v_flex().flex_1().min_w(0)
-          .child(div().id("brand-name").flex_none().font_family(DISPLAY).text_size(26).line_height("30px").text_color(INK).cursor_pointer()
+          .child(div().id("brand-name").flex_none().font_family(title()).text_size(26).line_height("30px").text_color(INK).cursor_pointer()
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .on_click(() => setShared(BG_KEY, next))
             .tooltip(`Backdrop: ${label(c)}. Click for ${label(next)}.`)
-            .child("Leonida"))
-          .child(div().text_size(11).text_color(INK + "b3").child(`Vice City · ${clock()}`)))
+            .child(loose("Leonida")))
+          .child(div().font_family(title()).text_size(14).line_height("17px").text_color(INK).child(loose(`Vice City · ${clock()}`))))
         .child(this.button("search", "search", "Find a space or tab", () => run("mod.open", { name: "picker" })))
         .child(this.button("sidebar-toggle", "sidebar", "Fold sidebar", toggleSidebar)),
     );

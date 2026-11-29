@@ -68,9 +68,6 @@ function place(s, ps) {
 }
 const rowHeight = ({ tree }) => (tree ? 28 : 40);
 const RAIL_CELL = 32;
-// A space's name and its git tail never shrink below this, so a short one ("api")
-// stays readable instead of turning into an ellipsis next to a long branch.
-const SIDE_MIN = 48;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
@@ -476,8 +473,8 @@ export default class Spaces extends View {
 
   // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
   // branch goes when the name already says it (a worktree is named after its branch),
-  // and master/main go: nearly every space is on one. When the row is full, it
-  // and the name both start from their text's width and give way in proportion.
+  // and master/main go: nearly every space is on one. It sits on its own line under
+  // the name and wraps there, so neither the name nor the branch is cut short.
   gitTail(g, tree, name, t) {
     const raw = g.branch ?? "detached";
     const fullName = name.toLowerCase();
@@ -490,15 +487,15 @@ export default class Spaces extends View {
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g.name) ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
+    if (!where && !(g.ahead > 0) && !(g.behind > 0)) return null;
     return h_flex()
-      .flex_auto()
-      .min_w(where ? SIDE_MIN : 0)
-      .gap(5)
-      .justify_end()
+      .flex_wrap()
+      .min_w(0)
+      .gap_x(5)
       .items_center()
       .text_size(11.5)
       .text_color(t.dim)
-      .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().child(where)))
+      .when(Boolean(where), (el) => el.child(div().min_w(0).child(where)))
       .when(g.ahead > 0, (el) => el.child(div().flex_none().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
       .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
   }
@@ -508,12 +505,14 @@ export default class Spaces extends View {
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
+    const tail = g ? this.gitTail(g, tree, w.name, t) : null;
     const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
       .px(8)
-      .h(rowHeight({ tree }))
+      .min_h(rowHeight({ tree }))
+      .py(4)
       .flex_none()
       .justify_center()
       .rounded(4)
@@ -558,10 +557,10 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(28).flex_none().rounded(4).bg(fill + "33").border_1().border_color(fill + "88")
             .items_center().justify_center().child(image(emblemPath(this.emblems?.[w.id] ?? "palm")).size(24))))
-          .child(v_flex().flex_initial().min_w(SIDE_MIN).gap(0)
-            .child(div().min_w(0).truncate().text_color(t.foreground).when(on && !tree, el => el.font_family(DISPLAY).text_size(15)).child(w.name))
-            .when(!tree && this.crewText(w) !== "", el => el.child(div().min_w(0).truncate().text_size(10.5).text_color(this.crewColor(w, t)).child(this.crewText(w)))))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(v_flex().flex_1().min_w(0).gap(0)
+            .child(div().min_w(0).text_color(t.foreground).when(on && !tree, el => el.font_family(DISPLAY).text_size(15)).child(w.name))
+            .when(!tree && this.crewText(w) !== "", el => el.child(div().min_w(0).truncate().text_size(10.5).text_color(this.crewColor(w, t)).child(this.crewText(w))))
+            .when(Boolean(tail), el => el.child(tail)))
           .when(w.status === "blocked", el => el.child(siren(16))),
       );
   }

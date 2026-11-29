@@ -22,15 +22,18 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 - **Sidebar, left, 272px** (min 44, max 480, not resizable):
   - **Brand**, 58px (`vice-brand`), a window drag area. A sunset gradient at
     100°, two palm silhouettes on the right (ink at 25% and 17%), "Leonida" in
-    Anton 26px ink (line height 30px), under it "Vice City · HH:MM" in 11px ink
-    at 70%, then a search button and a sidebar-fold button (26px, ink at 15%).
-    Narrower than 160px: only an Anton "L".
+    26px ink (line height 30px), under it "Vice City · HH:MM" in 14px ink, both
+    in Pricedown when the machine has it, else Anton. Then a search button and a
+    sidebar-fold button (26px, ink at 15%). Narrower than 160px: only an "L".
+    Pricedown (Typodermic) is not bundled: its license forbids redistribution, so
+    each person installs it or drops the .otf into the Herdr home's `fonts/`.
   - **Districts**, weight 2, min 90 (`vice-spaces`). Header "Districts" in Anton
-    14px with a `+`. Each space is a 40px row with a 3px left edge (`accent` when
+    14px with a `+`. Each space is a row at least 40px tall with a 3px left edge (`accent` when
     shown), a 28px tile (the space's color at 20%, border at 53%) holding a 16×16
     pixel emblem drawn at 24px, the name (Anton 15px when shown), under it the
     district's crew in 10.5px ("1 on a job · 1 wanted", in the most urgent
-    status color) and the git tail (repo, branch, ↑ahead ↓behind) on the right.
+    status color), then the git tail (repo, branch, ↑ahead ↓behind) on its own
+    line. Name and branch wrap instead of truncating, so both read in full.
     A district with a blocked agent shows a flashing red/blue police light.
     Worktree spaces nest under their repo with a branch icon.
   - **Crew**, weight 3, min 120 (`vice-crew`). Header "Crew" in Anton 14px and a
