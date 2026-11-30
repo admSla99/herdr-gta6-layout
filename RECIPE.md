@@ -35,7 +35,10 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
     status color), then the git tail (repo, branch, ↑ahead ↓behind) on its own
     line. Name and branch wrap instead of truncating, so both read in full.
     A district with a blocked agent shows a flashing red/blue police light.
-    Worktree spaces nest under their repo with a branch icon.
+    Worktree spaces nest under their repo with a branch icon, one 28px line
+    each: the branch (its part up to the last "/" dimmed), ↑ahead ↓behind;
+    a name that differs from the branch adds the branch dimmed after it.
+    Long text ends in "…" and the tooltip shows it in full.
   - **Crew**, weight 3, min 120 (`vice-crew`). Header "Crew" in Anton 14px and a
     sort button (priority or grouped). Each agent is a card with a 3px left edge
     in its status color, a 40px character, the member's name in Anton 15px, its

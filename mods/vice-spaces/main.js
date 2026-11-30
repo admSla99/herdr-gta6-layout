@@ -71,6 +71,14 @@ function place(s, ps) {
 }
 const rowHeight = ({ tree }) => (tree ? 28 : 40);
 const RAIL_CELL = 32;
+// Whether a branch or repo name says the same as a space's name. A worktree's
+// folder spells "feat/x" as "feat-x", so "/", "_" and spaces count as "-".
+const sameAs = (name) => {
+  const flat = (text) => text.toLowerCase().replace(/[\/_\s]+/g, "-");
+  const emoji = EMOJI.exec(name)?.[0];
+  const names = new Set([flat(name), flat(emoji ? name.slice(emoji.length).trim() : name)]);
+  return (other) => names.has(flat(other));
+};
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
@@ -474,19 +482,34 @@ export default class Spaces extends View {
     });
   }
 
+  // A worktree row is one line of fixed height: the branch (its folder up to the
+  // last "/" dimmed), or the name and the branch when they differ, then
+  // ahead/behind. Long text ends in "…"; the tooltip holds all of it.
+  treeLine(g, name, t) {
+    const raw = g?.branch ?? "";
+    const branch = raw && !sameAs(name)(raw) ? raw : "";
+    const shown = raw && !branch ? raw : name;
+    const cut = shown.lastIndexOf("/") + 1;
+    const counts = [g?.ahead > 0 ? `\u2191${g.ahead}` : "", g?.behind > 0 ? `\u2193${g.behind}` : ""].filter(Boolean).join(" ");
+    return {
+      tip: [name, branch && `on ${branch}`, counts].filter(Boolean).join(" \u00b7 "),
+      line: h_flex().flex_1().min_w(0).gap(6).items_center()
+        .child(h_flex().flex_1().min_w(0).items_center()
+          .when(cut > 0, el => el.child(div().flex_none().text_color(t.dim).child(shown.slice(0, cut))))
+          .child(div().min_w(0).truncate().text_color(t.foreground).child(shown.slice(cut))))
+        .when(Boolean(branch), el => el.child(div().min_w(0).max_w(110).truncate().text_size(11.5).text_color(t.dim).child(branch)))
+        .when(g?.ahead > 0, el => el.child(div().flex_none().text_size(11.5).text_color(t.ansi2).child(`\u2191${g.ahead}`)))
+        .when(g?.behind > 0, el => el.child(div().flex_none().text_size(11.5).text_color(t.ansi1).child(`\u2193${g.behind}`))),
+    };
+  }
+
   // Only what's unusual, after the name: "herdr \u00b7 spike \u21912 \u21931". The repo or
   // branch goes when the name already says it (a worktree is named after its branch),
   // and master/main go: nearly every space is on one. It sits on its own line under
   // the name and wraps there, so neither the name nor the branch is cut short.
   gitTail(g, tree, name, t) {
     const raw = g.branch ?? "detached";
-    const fullName = name.toLowerCase();
-    const emoji = EMOJI.exec(name)?.[0];
-    const label = emoji ? name.slice(emoji.length).trim().toLowerCase() : fullName;
-    const same = (a) => {
-      const text = a.toLowerCase();
-      return text === fullName || text === label;
-    };
+    const same = sameAs(name);
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g.name) ? "" : g.name;
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
@@ -508,14 +531,15 @@ export default class Spaces extends View {
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
-    const tail = g ? this.gitTail(g, tree, w.name, t) : null;
+    const tail = g && !tree ? this.gitTail(g, tree, w.name, t) : null;
+    const treeLine = tree ? this.treeLine(g, w.name, t) : null;
     const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     return v_flex()
       .relative()
       .id(`space-${w.id}`)
       .px(8)
-      .min_h(rowHeight({ tree }))
-      .py(4)
+      .when(Boolean(tree), el => el.h(rowHeight({ tree })).tooltip(treeLine.tip))
+      .when(!tree, el => el.min_h(rowHeight({ tree })).py(4))
       .flex_none()
       .justify_center()
       .rounded(4)
@@ -560,10 +584,11 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(22).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
           .when(!tree, el => el.child(h_flex().size(28).flex_none().rounded(4).bg(fill + "33").border_1().border_color(fill + "88")
             .items_center().justify_center().child(image(emblemPath(this.emblems?.[w.id] ?? "palm")).size(24))))
-          .child(v_flex().flex_1().min_w(0).gap(0)
+          .when(Boolean(tree), el => el.child(treeLine.line))
+          .when(!tree, el => el.child(v_flex().flex_1().min_w(0).gap(0)
             .child(div().min_w(0).text_color(t.foreground).when(on && !tree, el => el.font_family(display()).text_size(ds(15))).child(w.name))
             .when(!tree && this.crewText(w) !== "", el => el.child(div().min_w(0).truncate().text_size(10.5).text_color(this.crewColor(w, t)).child(this.crewText(w))))
-            .when(Boolean(tail), el => el.child(tail)))
+            .when(Boolean(tail), el => el.child(tail))))
           .when(w.status === "blocked", el => el.child(siren(16))),
       );
   }
