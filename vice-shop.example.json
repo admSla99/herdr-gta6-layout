@@ -3,6 +3,9 @@
     { "label": "Sunset Pier", "image": "backgrounds/vice/pier.jpg", "price": 30000, "desc": "My own photo." },
     { "label": "Toxic Swamp", "gradient": ["#00ff99", "#003322"], "angle": 160, "price": 20000 }
   ],
+  "schemes": [
+    { "label": "Grape Soda", "colors": { "background": "#1e0f2e", "foreground": "#f0e6ff", "chrome": "#241238", "surface": "#2c1744", "border": "#4a2a6e" }, "price": 30000 }
+  ],
   "palettes": [
     { "label": "Mint Julep", "sunset": ["#9effc9", "#3fe0d0"], "accent": "#2fd39a", "price": 25000 }
   ],

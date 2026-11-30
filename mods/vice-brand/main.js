@@ -1,7 +1,7 @@
 // Vice City layout's sidebar head: a sunset band with "Leonida", the island clock,
 // search and the sidebar fold. Clicking the name cycles the backdrops you own
 // (beach, neon and VI are free; more come from the shop, shared "vice.look").
-// It also carries the shop's look onto the layout: the backdrop and the accent color.
+// It also carries the shop's look onto the layout: the backdrop, the color scheme and the accent.
 
 import { View, div, svg, PathBuilder, Background } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -67,7 +67,7 @@ export default class ViceBrand extends View {
     });
   }
 
-  // The backdrop and the accent follow the shop: only while this layout shows a backdrop
+  // The backdrop, the scheme's colors and the accent follow the shop: only while this layout shows a backdrop
   // (an image or a gradient), so a layout without one is left alone.
   syncBackdrop(cx) {
     const root = layout();
@@ -75,6 +75,9 @@ export default class ViceBrand extends View {
     const bg = choice().background;
     const accent = look().accent ?? null;
     const colors = { ...(root.colors ?? {}) };
+    // The names a scheme owns are cleared first, so a scheme swapped out leaves nothing behind.
+    for (const name of look().colorNames ?? []) delete colors[name];
+    Object.assign(colors, look().colors ?? {});
     if (accent) colors.accent = accent; else delete colors.accent;
     const changed = !same(root.background, bg) || !same(root.colors ?? {}, colors);
     const key = JSON.stringify([bg, colors]);

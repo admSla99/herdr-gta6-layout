@@ -1,16 +1,16 @@
-// The Vice shop: money the crew earned buys looks (backdrops, colors, fonts, add-ons
+// The Vice shop: money the crew earned buys looks (backdrops, color schemes, palettes, fonts, add-ons
 // such as radar skins) and real-life rewards the person sets for themselves.
 //
 // State, all shared so every mod follows at once:
-//   vice.shop     { owned: { id: true }, palette, font, radar, addons: { id: true } }
-//   vice.look     what the other mods draw with, resolved from vice.shop: { sunset, accent,
+//   vice.shop     { owned: { id: true }, scheme, palette, font, radar, addons: { id: true } }
+//   vice.look     what the other mods draw with, resolved from vice.shop: { sunset, accent, colors, colorNames,
 //                 font, fontScale, radar, clock, flame, backdrops: [{ id, label, background }] }
 //   vice.backdrop the backdrop shown (vice-brand cycles the owned ones)
 //   vice.rewards  { list: [{ id, name, price }], goal: id | null }
 // Every purchase and reward is a ledger line (types "purchase" and "reward").
 //
 // The person adds their own items in ~/.config/herdr-app/vice-shop.json (the shop's
-// Customize button makes a starter file and opens it): backdrops, palettes, fonts and
+// Customize button makes a starter file and opens it): backdrops, schemes, palettes, fonts and
 // radar skins, plus "prices" to reprice any item by id and "hide" to take items out.
 
 import { div, image, svg, PathBuilder, Background } from "gpui-kit";
@@ -56,6 +56,62 @@ export const PALETTES = [
   { id: "heat", label: "Red Heat", sunset: ["#ff5a5a", "#ffb347"], accent: "#ff4f4f", price: 30000, desc: "Five stars and climbing." },
 ];
 
+// Color schemes: the whole look of the panes and the terminals, written as color
+// overrides on the layout (vice-brand does it). The accent stays the palette's.
+// Each sets every name below, so text keeps its contrast in light and dark mode.
+export const SCHEME_NAMES = [
+  "background", "foreground", "selection", "cursor",
+  "chrome", "canvas", "surface", "popover", "raised", "hover", "selected", "border", "input", "muted", "dim",
+  "accent_foreground", "solid", "solid_foreground", "working", "blocked", "done", "idle", "unknown",
+  ...Array.from({ length: 16 }, (_, i) => `ansi${i}`),
+];
+const scheme = ({ ansi, ...colors }) => ({ ...colors, ...Object.fromEntries(ansi.map((c, i) => [`ansi${i}`, c])) });
+const DARK_STATUS = { accent_foreground: "#1a0f2e", solid: "#ff9447", solid_foreground: "#1a0f2e", working: "#ff9447", blocked: "#ff3b4f", done: "#1fd1c1" };
+export const SCHEMES = [
+  { id: "nights", label: "Vice Nights", colors: null, price: 0, desc: "Purple panes, white text. The layout's own theme." },
+  { id: "s-midnight", label: "Midnight Run", price: 30000, desc: "Near black, soft white text. Easy on the eyes.", colors: scheme({
+    background: "#0b0b10", foreground: "#e6e6ea", selection: "#2f2f3d", cursor: "#ff4f9a",
+    chrome: "#0e0e14", canvas: "#08080c", surface: "#14141c", popover: "#1a1a24", raised: "#20202c", hover: "#262634",
+    selected: "#303042", border: "#2a2a38", input: "#4a4a60", muted: "#c4c4d0", dim: "#8a8a9c",
+    ...DARK_STATUS, idle: "#8a8a9c", unknown: "#8a8a9c",
+    ansi: ["#1c1c26", "#ff5c6c", "#4fd6a0", "#ffc46b", "#7b93ff", "#ff6ec7", "#3fe0d0", "#d8d8e0",
+      "#5a5a6e", "#ff7a88", "#7ff0c0", "#ffd98f", "#a0b2ff", "#ff9ad8", "#7ff5e9", "#ffffff"],
+  }) },
+  { id: "s-ocean", label: "Ocean Drive", price: 35000, desc: "Deep navy panes, ice-blue text.", colors: scheme({
+    background: "#0a1a33", foreground: "#e3f2ff", selection: "#1f4a7a", cursor: "#3fe0d0",
+    chrome: "#0c1d38", canvas: "#07142a", surface: "#10244a", popover: "#142b55", raised: "#183260", hover: "#1d3a6e",
+    selected: "#22457f", border: "#1f3d6b", input: "#3d6aa8", muted: "#bcd6f0", dim: "#86a6c8",
+    ...DARK_STATUS, idle: "#86a6c8", unknown: "#86a6c8",
+    ansi: ["#14294d", "#ff6b7d", "#4fe0b0", "#ffd27a", "#6fa8ff", "#e07bff", "#3fe0d0", "#d6e6f5",
+      "#4f6f99", "#ff8a99", "#7ff5cf", "#ffe29e", "#9cc4ff", "#eaa0ff", "#80f5ea", "#ffffff"],
+  }) },
+  { id: "s-glades", label: "Everglades", price: 35000, desc: "Swamp green panes, cream text.", colors: scheme({
+    background: "#0d1f17", foreground: "#f2ecd8", selection: "#2f4a2c", cursor: "#c6ff4a",
+    chrome: "#10241b", canvas: "#0a1812", surface: "#142c21", popover: "#183327", raised: "#1c3a2c", hover: "#224433",
+    selected: "#2a503b", border: "#264634", input: "#4f7a52", muted: "#d6d0b4", dim: "#9aa88a",
+    ...DARK_STATUS, idle: "#9aa88a", unknown: "#9aa88a",
+    ansi: ["#183126", "#ff6b5a", "#8fd65a", "#f0c45a", "#6fb3d9", "#d98ac4", "#5ad6b0", "#e2dcc4",
+      "#4f6b58", "#ff8a7a", "#b0f07a", "#ffd98a", "#95cdea", "#eaa8d8", "#85ecc8", "#fffaea"],
+  }) },
+  { id: "s-noir", label: "Neon Noir", price: 45000, desc: "Black panes, pink and cyan neon.", colors: scheme({
+    background: "#07060b", foreground: "#f5f0ff", selection: "#3a1640", cursor: "#ff2fa0",
+    chrome: "#0b0910", canvas: "#050408", surface: "#120e1a", popover: "#181222", raised: "#1e162b", hover: "#2a1838",
+    selected: "#3a1a4a", border: "#5a1f5e", input: "#7a2f8a", muted: "#e0d0f0", dim: "#9a86b4",
+    ...DARK_STATUS, solid: "#00e5ff", working: "#ff2fa0", done: "#00e5ff", idle: "#9a86b4", unknown: "#9a86b4",
+    ansi: ["#1a1324", "#ff2f6d", "#2fffb0", "#ffe14f", "#4f8fff", "#ff2fa0", "#00e5ff", "#e8e0f5",
+      "#5a4a72", "#ff5c8a", "#6effc8", "#fff07a", "#7aaaff", "#ff6ec0", "#5ff0ff", "#ffffff"],
+  }) },
+  { id: "s-day", label: "Leonida Day", price: 50000, desc: "Light peach panes, dark purple text.", colors: scheme({
+    background: "#fff3e6", foreground: "#3a2450", selection: "#ffc9de", cursor: "#e8367f",
+    chrome: "#ffe4d2", canvas: "#ffd9c2", surface: "#fff0e2", popover: "#fff7ef", raised: "#ffe9d8", hover: "#ffd8c8",
+    selected: "#ffcadb", border: "#efbba9", input: "#d88aa0", muted: "#5e4170", dim: "#7f6390",
+    accent_foreground: "#ffffff", solid: "#3a2450", solid_foreground: "#fff3e6",
+    working: "#d2600f", blocked: "#d6284a", done: "#0b8f87", idle: "#7f6390", unknown: "#7f6390",
+    ansi: ["#3a2450", "#c8203f", "#16805e", "#a85a0a", "#3450c8", "#b02a7e", "#0b7f78", "#6e5a80",
+      "#5e4b78", "#e03a58", "#1f9a72", "#c46e12", "#4a68e8", "#d03a98", "#0f9a92", "#8a7699"],
+  }) },
+];
+
 // Display fonts (names, headers, the shown tab). All ship in mods/vice-crew/fonts/.
 export const FONTS = [
   { id: "anton", label: "Anton", family: "Anton", scale: 1, price: 0, desc: "Tall and tight. The default." },
@@ -93,7 +149,7 @@ const fmt = money;
 export function shopState() {
   const s = shared(SHOP_KEY);
   const o = s && typeof s === "object" ? s : {};
-  return { owned: o.owned ?? {}, palette: o.palette ?? "vice", font: o.font ?? "anton", radar: o.radar ?? "classic", addons: o.addons ?? {} };
+  return { owned: o.owned ?? {}, scheme: o.scheme ?? "nights", palette: o.palette ?? "vice", font: o.font ?? "anton", radar: o.radar ?? "classic", addons: o.addons ?? {} };
 }
 
 export function rewardsState() {
@@ -110,13 +166,14 @@ export const customPath = () => `${appHome()}/vice-shop.json`;
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const slug = (t) => String(t).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
 // The free defaults stay: hiding them would leave nothing to fall back to.
-const KEEP = new Set(["beach", "vice", "anton", "classic"]);
+const KEEP = new Set(["beach", "nights", "vice", "anton", "classic"]);
 
 const STARTER = {
   _help: [
     "Your own items for the Vice shop. Save this file, then press Reload in the shop.",
     "Every item needs a label and a price (0 = free). An id is optional; keep it the same once bought.",
     "backdrops: an image (a path in ~/.config/herdr-app, e.g. backgrounds/vice/pier.jpg) or a gradient of two colors.",
+    "schemes: colors for the panes and terminals by name (background, foreground, chrome, surface, canvas, ...; ansi0..ansi15). Names left out keep the theme's color.",
     "palettes: sunset (two colors for the band and the shown tab) and an optional accent.",
     "fonts: family is a font installed on this computer, or a .ttf/.otf you put in ~/.config/herdr-app/fonts/ (switch layouts once after adding one). scale sizes it next to Anton (default 1).",
     "radars: map is an image of 248x150 (svg or png) shown as the minimap.",
@@ -125,6 +182,7 @@ const STARTER = {
     "Copy what you need from 'examples' into the lists above it.",
   ],
   backdrops: [],
+  schemes: [],
   palettes: [],
   fonts: [],
   radars: [],
@@ -135,6 +193,7 @@ const STARTER = {
       { label: "Sunset Pier", image: "backgrounds/vice/pier.jpg", price: 30000, desc: "My own photo." },
       { label: "Toxic Swamp", gradient: ["#00ff99", "#003322"], angle: 160, price: 20000 },
     ],
+    schemes: [{ label: "Grape Soda", colors: { background: "#1e0f2e", foreground: "#f0e6ff", chrome: "#241238", surface: "#2c1744", border: "#4a2a6e" }, price: 30000 }],
     palettes: [{ label: "Mint Julep", sunset: ["#9effc9", "#3fe0d0"], accent: "#2fd39a", price: 25000 }],
     fonts: [{ label: "Comic Neue", family: "Comic Neue", scale: 1, price: 10000 }],
     radars: [{ label: "Treasure map", map: "backgrounds/vice/treasure-map.png", price: 50000 }],
@@ -143,7 +202,7 @@ const STARTER = {
   },
 };
 
-const EMPTY = () => ({ backdrops: [], palettes: [], fonts: [], radars: [], prices: {}, hide: [], errors: [], found: false });
+const EMPTY = () => ({ backdrops: [], schemes: [], palettes: [], fonts: [], radars: [], prices: {}, hide: [], errors: [], found: false });
 
 // Reads vice-shop.json into the person's items, prices and hidden ids, with what was
 // wrong in it. A missing file is no error.
@@ -177,6 +236,14 @@ export async function loadCustom() {
     if (typeof x.image === "string" && x.image) return { image: path(x.image) };
     if (two(x.gradient)) return { from: x.gradient[0], to: x.gradient[1], angle: Number(x.angle ?? 160) || 160 };
     out.errors.push(`${where} (${x.label}): needs an "image" path or a "gradient" of two #rrggbb colors`);
+  });
+  take("schemes", "my-scheme-", (x, where) => {
+    const c = x.colors;
+    if (!c || typeof c !== "object" || !Object.keys(c).length) { out.errors.push(`${where} (${x.label}): needs "colors", e.g. { "background": "#101010", "foreground": "#f0f0f0" }`); return; }
+    const names = new Set(SCHEME_NAMES);
+    const bad = Object.entries(c).find(([k, v]) => !names.has(k) || !HEX.test(v));
+    if (bad) { out.errors.push(`${where} (${x.label}): "${bad[0]}" ${names.has(bad[0]) ? "must be a #rrggbb color" : "is not a color name"}`); return; }
+    return { colors: { ...c } };
   });
   take("palettes", "my-pal-", (x, where) => {
     if (!two(x.sunset)) { out.errors.push(`${where} (${x.label}): "sunset" must be two #rrggbb colors`); return; }
@@ -227,6 +294,7 @@ export function catalog(cards = globalThis.__viceCards, custom = globalThis.__vi
   const bg = (b) => ({ ...b, background: b.image ? { image: b.image, fit: "cover" } : gradientOf(b) });
   return {
     backdrops: fix([...FREE_BACKDROPS, ...GRADIENTS, ...(cards ?? []), ...c.backdrops].map(bg)),
+    schemes: fix([...SCHEMES, ...c.schemes]),
     palettes: fix([...PALETTES, ...c.palettes]),
     fonts: fix([...FONTS, ...c.fonts]),
     radars: fix([...RADARS, ...c.radars]),
@@ -237,6 +305,7 @@ export function catalog(cards = globalThis.__viceCards, custom = globalThis.__vi
 // Writes vice.look from vice.shop: what the other mods actually read.
 export function applyLook(s = shopState(), cards = globalThis.__viceCards) {
   const cat = catalog(cards);
+  const sch = cat.schemes.find((x) => x.id === s.scheme && owns(s, x)) ?? SCHEMES[0];
   const palette = cat.palettes.find((p) => p.id === s.palette && owns(s, p)) ?? PALETTES[0];
   const font = cat.fonts.find((f) => f.id === s.font && owns(s, f)) ?? FONTS[0];
   const radar = cat.radars.find((r) => r.id === s.radar && owns(s, r)) ?? RADARS[0];
@@ -244,6 +313,9 @@ export function applyLook(s = shopState(), cards = globalThis.__viceCards) {
   const look = {
     sunset: palette.sunset,
     accent: palette.accent,
+    // vice-brand clears every name in colorNames from the layout, then writes colors.
+    colors: sch.colors,
+    colorNames: SCHEME_NAMES,
     font: font.family,
     fontScale: font.scale,
     radar: radar.id,
@@ -384,9 +456,31 @@ export class Shop {
         .child(div().font_family(DISPLAY).text_size(26).text_color(INK).child("Leonida"))
         .child(div().flex_1())
         .when(Boolean(p.accent), (el) => el.child(div().size(18).rounded_full().bg(p.accent).border_2().border_color(INK))));
+    // A small window in the scheme's colors: sidebar, a pane with text, the terminal colors.
+    const pane = (x) => {
+      const c = { ...t, ...(x.colors ?? {}) };
+      const line = (w, color) => div().h(5).w(w).rounded(2).bg(color);
+      return h_flex().size_full().bg(c.canvas)
+        .child(v_flex().w(64).h_full().p(8).gap(6).bg(c.chrome).border_r(1).border_color(c.border)
+          .child(line(40, c.foreground)).child(line(30, c.dim)).child(div().h(14).w_full().rounded(3).bg(c.selected)).child(line(36, c.dim)))
+        .child(v_flex().flex_1().h_full().m(8).p(8).gap(5).rounded(4).bg(c.background).border_1().border_color(c.border)
+          .child(h_flex().gap(6).items_center()
+            .child(div().text_size(11).text_color(c.ansi2 ?? c.done).child("$"))
+            .child(div().text_size(11).text_color(c.foreground).child("git push origin main")))
+          .child(div().text_size(10.5).text_color(c.dim).child("Everything up-to-date"))
+          .child(h_flex().gap(3).children([1, 2, 3, 4, 5, 6].map((i) => div().size(7).rounded(2).bg(c[`ansi${i}`] ?? c.accent)))));
+    };
+    const cat = catalog(this.cards);
     return v_flex().gap(10)
+      .child(this.title(t, "Schemes"))
+      .child(this.note(t, "A scheme colors the panes, the sidebars and the terminals: background, text and the terminal colors. It holds in light and dark mode."))
+      .child(this.grid(cat.schemes.map((x) => this.card(t, x, pane(x), {
+        active: s.scheme === x.id && owns(s, x),
+        equip: (next) => this.save({ ...next, scheme: x.id }),
+      }))))
+      .child(this.title(t, "Palettes"))
       .child(this.note(t, "A palette paints the sunset band, the shown tab and the toasts, and sets the accent (focus rings, the shown district)."))
-      .child(this.grid(catalog(this.cards).palettes.map((p) => this.card(t, p, sample(p), {
+      .child(this.grid(cat.palettes.map((p) => this.card(t, p, sample(p), {
         active: s.palette === p.id && owns(s, p),
         equip: (next) => this.save({ ...next, palette: p.id }),
       }))));

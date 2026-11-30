@@ -134,9 +134,15 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
   - **Backdrops:** beach, neon and VI free; six drawn gradients ($15k-$40k:
     Ocean Drive, Miami Nights, Golden Hour, Everglades, Midnight Run,
     Flamingo); every other .jpg/.png in `backgrounds/vice/` as a $35k postcard.
-  - **Colors:** six palettes (Vice Pink free, then $20k-$30k). A palette sets
-    the sunset (brand band, shown tab, tab strip, toast edge) and the root
-    `colors.accent`.
+  - **Colors:** two groups. **Schemes** color the panes, sidebars and
+    terminals: Vice Nights free (the layout's own theme), Midnight Run $30k,
+    Ocean Drive $35k, Everglades $35k, Neon Noir $45k, Leonida Day $50k
+    (light). A scheme sets every panel color, the terminal background,
+    foreground, selection, cursor and `ansi0`..`ansi15` as root `colors`, so it
+    holds in light and dark mode; each card previews a small window in its
+    colors. **Palettes** (Vice Pink free, then $20k-$30k) set the sunset
+    (brand band, shown tab, tab strip, toast edge) and the root
+    `colors.accent`, on top of any scheme.
   - **Fonts:** the display font (names, headers, shown tab): Anton free, Bebas
     Neue, Russo One, Permanent Marker, Press Start 2P, Monoton ($15k-$30k),
     each scaled to sit like Anton.
@@ -156,12 +162,14 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
     lists, a `_help` list and `examples`) and opens it in VS Code, else
     Notepad / TextEdit / xdg-open. "Reload" reads it again (the shop also
     reads it each time it opens, and the crew at start). Lists `backdrops`
-    (`image` path or `gradient` of two colors plus `angle`), `palettes`
+    (`image` path or `gradient` of two colors plus `angle`), `schemes`
+    (`colors`: theme color names to `#rrggbb`; names left out keep the
+    theme's), `palettes`
     (`sunset` two colors, optional `accent`), `fonts` (`family`, optional
     `scale`), `radars` (`map`, an image of 248x150); every item has `label`,
     `price` (0 = free), optional `desc` and `id` (default from the label, e.g.
     `my-pal-mint-julep`). `prices` reprices any item by id, `hide` takes items
-    out (beach, vice, anton and classic always stay). Own items carry a pink
+    out (beach, nights, vice, anton and classic always stay). Own items carry a pink
     "YOURS" tag; a font not installed says so on its card; mistakes show in a
     red box above the cards and those items are left out.
   Buying and redeeming take two clicks ("Buy $X", then "Confirm" within 3s),
@@ -212,8 +220,10 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
     the statement for `{ ledger: true }`, and answers the palette's
     `vice-crew.shop` and `vice-crew.rewards`.
   - Shop state is shared: `vice.shop` (owned and equipped), `vice.look` (what
-    the other mods draw with: sunset, accent, font, fontScale, radar, clock,
-    flame, radarMap, owned backdrops), `vice.rewards` (`{ list, goal }`).
+    the other mods draw with: sunset, accent, colors and colorNames of the
+    scheme, font, fontScale, radar, clock, flame, radarMap, owned backdrops;
+    vice-brand clears every name in colorNames from the root `colors`, then
+    writes the scheme's colors and the accent), `vice.rewards` (`{ list, goal }`).
     `catalog()` merges the built-in items, the postcards and `vice-shop.json`;
     the crew loads the postcards and the file before it first writes the
     look, so bought ones never drop out after a restart. Mods can't
@@ -285,8 +295,9 @@ Brand colors: ink `#1a0f2e`, sunset `#ff4f9a` → `#ff9447`, cash `#4fd66a`.
 - With `cast/cast.json` and its PNGs present, cards show portraits and names.
 - A `vice-shop.json` like `vice-shop.example.json` adds its items to the
   shop with a "YOURS" tag after Reload; a broken entry shows in the red box.
-- The bag opens the shop. Buying a palette turns the sunset band and the shown
-  tab to it, a gradient backdrop shows behind the panes, a font changes the
+- The bag opens the shop. Buying a scheme recolors the panes, sidebars and
+  terminals at once, and Vice Nights brings the theme's colors back. Buying a
+  palette turns the sunset band and the shown tab to it, a gradient backdrop shows behind the panes, a font changes the
   crew's names, and a radar skin replaces the map; each purchase is a
   "purchase" line in the ledger and lowers the balance.
 - A reward made the goal shows in the status bar; redeeming it lowers the
